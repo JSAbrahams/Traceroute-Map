@@ -13,3 +13,15 @@ dependencies = [
 [tool.uv]
 package = false              # an application, not a library: nothing to build or install
 python-preference = "only-system"
+
+# `devbox run lint` checks with these settings and `devbox run format` applies them; the pre-commit hook runs the first.
+[tool.ruff]
+line-length = 120            # the width the code was written to
+
+[tool.ruff.format]
+quote-style = "single"       # the quotes the code was written with
+
+[tool.ruff.lint.per-file-ignores]
+# Looking up a location or a hostname, and reading or writing the cache, are best effort: any failure is logged and the
+# map is drawn without it, rather than losing a whole run of sniffing to an error no one foresaw.
+"sniff_and_trace/trace.py" = ["BLE001"]

@@ -1,12 +1,13 @@
 import ipaddress
 import logging
 from threading import Thread
-from typing import Dict, Tuple
 
 from scapy.all import sniff
 from scapy.layers.inet import IP
 from scapy.layers.inet6 import IPv6
 from scapy.packet import Packet
+
+logger = logging.getLogger(__name__)
 
 
 class SniffThread(Thread):
@@ -15,7 +16,7 @@ class SniffThread(Thread):
         self.sniffed: int = 0
         self.total_bytes: int = 0
         self.duration = duration
-        self.seen_sources: Dict[str, Tuple[int, int]] = {}
+        self.seen_sources: dict[str, tuple[int, int]] = {}
 
     def store_ip(self, pkt: Packet):
         if pkt.haslayer(IP):
@@ -32,7 +33,7 @@ class SniffThread(Thread):
         self.total_bytes += len(pkt.__bytes__())
         if src not in self.seen_sources:
             self.seen_sources[src] = (1, len(pkt.__bytes__()))
-            logging.info(f'Sniffed source: {src} -> {dst}')
+            logger.info(f'Sniffed source: {src} -> {dst}')
         else:
             count, byte_count = self.seen_sources[src]
             self.seen_sources[src] = count + 1, byte_count + len(pkt.__bytes__())

@@ -10,8 +10,9 @@ update_interval = 5
 
 def run(projection_type: str, timeout: int, duration: int, clean: bool, display_name: bool, template: str):
     fig = go.Figure(go.Scattergeo())
-    fig.update_geos(projection_type=projection_type, visible=True, resolution=110, showcountries=True,
-                    countrycolor="Black")
+    fig.update_geos(
+        projection_type=projection_type, visible=True, resolution=110, showcountries=True, countrycolor='Black'
+    )
     fig.update_layout(margin={'l': 0, 't': 30, 'b': 0, 'r': 0}, template=template)
 
     sniff_thread = SniffThread(duration)
@@ -22,11 +23,14 @@ def run(projection_type: str, timeout: int, duration: int, clean: bool, display_
 
     for i in range(duration, -1, -1):
         minutes, seconds = divmod(i, 60)
-        print(f'Remaining: {minutes:02d}:{seconds:02d} [unique source ips sniffed: {len(sniff_thread.seen_sources):,},'
-              f' total: {sniff_thread.sniffed:,},'
-              f' {sniff_thread.total_bytes:,} bytes]', end='\r')
+        print(
+            f'Remaining: {minutes:02d}:{seconds:02d} [unique source ips sniffed: {len(sniff_thread.seen_sources):,},'
+            f' total: {sniff_thread.sniffed:,},'
+            f' {sniff_thread.total_bytes:,} bytes]',
+            end='\r',
+        )
         time.sleep(1)
-    print('')
+    print()
 
     count = 1
     tracer = Trace()
@@ -45,7 +49,9 @@ def run(projection_type: str, timeout: int, duration: int, clean: bool, display_
     else:
         print('No traces!')
 
-    fig.update_layout(title=f'Traceroute of {count:,} trace{"s" if count > 1 else ""}:'
-                            f'{sniff_thread.total_bytes:,} bytes ({sniff_thread.total_bytes}) '
-                            f'during {duration:,} seconds ({total_minutes:02d}:{total_seconds:02d})')
+    fig.update_layout(
+        title=f'Traceroute of {count:,} trace{"s" if count > 1 else ""}:'
+        f'{sniff_thread.total_bytes:,} bytes ({sniff_thread.total_bytes}) '
+        f'during {duration:,} seconds ({total_minutes:02d}:{total_seconds:02d})'
+    )
     fig.show()
