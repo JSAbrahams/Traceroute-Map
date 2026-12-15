@@ -1,0 +1,49 @@
+# Audits the Python packages locked in uv.lock for known vulnerabilities (OSV), as cargo audit does for Cargo.lock.
+# It runs `devbox run audit`, the same script as locally, with the uv that devbox.lock pins, so the two cannot drift apart.
+# - A push or pull request that changes the dependencies is audited then, which is the moment to catch a vulnerable package.
+# - Every week it runs again, because a new advisory can make the same uv.lock fail without any change to the code.
+#   That is also why it does not run on every pull request: a new CVE should not fail an unrelated one.
+# GitHub turns off the schedule of a public repository after 60 days without activity; turn it back on under Actions.
+name: Audit
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - pyproject.toml
+      - uv.lock
+      - devbox.json
+      - devbox.lock
+      - .github/workflows/audit.yml
+  pull_request:
+    paths:
+      - pyproject.toml
+      - uv.lock
+      - devbox.json
+      - devbox.lock
+      - .github/workflows/audit.yml
+  schedule:
+    - cron: '17 6 * * 1' # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    name: uv audit, Devbox
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Devbox
+        uses: jetify-com/devbox-install-action@v0.16.0
+        with:
+          enable-cache: 'true'
+
+      # Fails on any known vulnerability, and if uv.lock is out of date with pyproject.toml.
+      - name: Audit dependencies
+        run: devbox run audit
