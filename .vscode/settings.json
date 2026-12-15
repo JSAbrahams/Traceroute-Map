@@ -1,0 +1,35 @@
+{
+  // VS Code runs, checks and completes Python with the Python of .venv: uv makes it from the Python in Devbox and installs
+  // uv.lock into it, so it is the same environment as `devbox run`. Any `devbox run` or `devbox shell` makes .venv first.
+  // If you chose another interpreter for this folder before, pick ".venv" once with "Python: Select Interpreter".
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  // The terminal is a Devbox shell already, in which uv finds .venv by itself, so the Python extension activates nothing in it.
+  "python.terminal.activateEnvironment": false,
+  "python-envs.terminal.autoActivationType": "off",
+
+  // The Ruff extension uses the ruff from Devbox, so it shows the same as `devbox run lint`, with the settings in pyproject.toml.
+  "ruff.path": ["${workspaceFolder}/.devbox/nix/profile/default/bin/ruff"],
+  // "Format Document" formats Python with that ruff too. Saving never rewrites a file: `devbox run format` does that.
+  "[python]": { "editor.defaultFormatter": "charliermarsh.ruff" },
+  "editor.formatOnSave": false,
+
+  // The Nushell extension uses the language server that is built into `nu`, so the one from Devbox.
+  "nushellLanguageServer.nushellExecutablePath": "${workspaceFolder}/.devbox/nix/profile/default/bin/nu",
+
+  // Devbox allows comments in devbox.json, which explain each package.
+  "files.associations": {
+    "**/devbox.json": "jsonc",
+    "**/devbox.lock": "json"
+  },
+
+  // A new terminal opens the Devbox shell, which becomes Nushell; without Devbox on the PATH, VS Code uses your usual shell.
+  "terminal.integrated.profiles.linux": { "devbox": { "path": "devbox", "args": ["shell"] } },
+  "terminal.integrated.profiles.osx": { "devbox": { "path": "devbox", "args": ["shell"] } },
+  "terminal.integrated.defaultProfile.linux": "devbox",
+  "terminal.integrated.defaultProfile.osx": "devbox",
+  // The Devbox extension would otherwise type `devbox shell` in each new terminal as well: "Shell inception is not supported".
+  "devbox.autoShellOnTerminal": false,
+  // Tasks and the debugger start in plain bash: their commands are not written for Nushell.
+  "terminal.integrated.automationProfile.linux": { "path": "bash" },
+  "terminal.integrated.automationProfile.osx": { "path": "bash" }
+}

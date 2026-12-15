@@ -1,0 +1,14 @@
+{
+  // Only accelerators: everything also works from a terminal through Devbox.
+  "recommendations": [
+    "jetpack-io.devbox",
+    // Python: runs, debugs and completes the code with the interpreter in .venv (see settings.json).
+    "ms-python.python",
+    // Shows while you type what `devbox run lint` says, with the ruff from Devbox and the settings in pyproject.toml.
+    "charliermarsh.ruff",
+    // Colours pyproject.toml and the starship configuration, and checks their syntax.
+    "tamasfe.even-better-toml",
+    // Colours the Nushell files (.config/nushell) and starts the language server `nu --lsp` from Devbox.
+    "TheNuProjectContributors.vscode-nushell-lang"
+  ]
+}
