@@ -1,0 +1,40 @@
+# Starship prompt for working on Traceroute Map, which the Nushell of `devbox shell` uses.
+#
+# Copy this to .config/starship.toml to customise it.
+# Git ignores that path and it takes precedence, so your own version never shows up as a change.
+
+add_newline = false
+format = "$git_branch${custom.directory}${custom.devbox}$status$character"
+
+# The directory, seen from the workspace as Bazel does: `//` is the root of the repository, `//sniff_and_trace` a directory in it.
+# That is the directory the Devbox environment is about, so the name of your checkout need not be in it.
+# Outside the workspace you see the usual path, with ~ for your home.
+# Starship runs `command` with `sh`, so it must be POSIX shell.
+[custom.directory]
+description = "The directory relative to the workspace"
+when = 'test -n "$WORKSPACE"'
+command = 'case "$PWD" in "$WORKSPACE") echo "//";; "$WORKSPACE"/*) echo "/${PWD#"$WORKSPACE"}";; "$HOME"*) echo "~${PWD#"$HOME"}";; *) echo "$PWD";; esac'
+format = "[$output]($style) "
+style = "bold cyan"
+shell = ["sh"]
+
+# The branch symbol (U+E0A0) comes from a Powerline or Nerd Font.
+# If your terminal shows a box instead, set `symbol` to a character it does know, such as "⎇ ".
+[git_branch]
+format = "[$symbol$branch]($style) "
+symbol = "\ue0a0 "
+style = "green"
+
+[status]
+disabled = false
+format = "[$status]($style) "
+
+# Shows that the Devbox environment is active: the emoji in TRACEROUTE_SHELL_EMOJI of devbox.json.
+# Starship runs `when` and `command` with `sh`, so they must be POSIX shell.
+[custom.devbox]
+description = "A Devbox environment is active"
+when = 'test -n "$DEVBOX_SHELL_ENABLED"'
+command = 'echo "$TRACEROUTE_SHELL_EMOJI"'
+format = "[$output]($style) "
+style = "blue"
+shell = ["sh"]

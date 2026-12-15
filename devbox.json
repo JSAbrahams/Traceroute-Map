@@ -2,22 +2,58 @@
   "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.18.0/.schema/devbox.schema.json",
   "packages": [
     "github:NixOS/nixpkgs/5845f98838c97f955775009bea141c8e442b692c#python315", // The only Python this project uses (3.15.2); uv runs it, so uv never downloads one of its own. Pinned to a nixpkgs-unstable commit, and not the python@ package, whose plugin makes its own .venv and clashes with uv's.
-    "uv@0.13.13" // Resolves, locks and installs the Python packages into .venv from pyproject.toml and uv.lock, and audits uv.lock for known vulnerabilities.
+    "uv@0.13.13", // Resolves, locks and installs the Python packages into .venv from pyproject.toml and uv.lock, and audits uv.lock for known vulnerabilities.
+    "ruff@0.17.4", // Lints and formats the Python code, with the settings in pyproject.toml; `devbox run lint`, which the pre-commit hook runs.
+
+    // What the git hooks in .githooks/ run with, so every machine uses the same versions.
+    "git@latest", // Version control; it also runs the hooks in .githooks.
+    "bash@latest", // Runs the hooks in .githooks (#!/usr/bin/env bash), so every machine uses the same version.
+    "coreutils@latest", // GNU ls, cp, realpath and the like, so scripts and hooks behave the same on Linux and macOS.
+    "jq@latest", // Reads and filters JSON on the command line, such as `jq .packages devbox.lock`.
+
+    // The interactive shell, configured in .config/: pinned, because Nushell's configuration keys change between releases.
+    "nushell@0.115.1", // The shell that `devbox shell` opens.
+    "starship@1.26.0", // Its prompt, which shows the directory in the workspace and that this environment is active.
+    "carapace@1.7.3", // Tab completion in Nushell for git, uv and many other commands.
+    "less@latest", // The pager that git log and git diff use.
+    "vim@latest" // A terminal editor; Ctrl-o in Nushell opens the current command in it.
   ],
   "env": {
+    "TRACEROUTE_SHELL_EMOJI": "🌐", // The prompt shows it while this environment is active.
     // Python packages only ever go to .venv in this directory, and uv only uses the Python from Devbox.
     "UV_PROJECT_ENVIRONMENT": "$PWD/.venv",
     "UV_CACHE_DIR": "$PWD/.devbox/uv-cache", // uv's download cache stays in the project too, not in ~/.cache.
     "UV_PYTHON_DOWNLOADS": "never",
     "UV_PYTHON_PREFERENCE": "only-system",
     "UV_NO_ENV_FILE": "1",
+    "RUFF_CACHE_DIR": "$PWD/.devbox/ruff-cache", // ruff's cache too, instead of a .ruff_cache in the root.
     "PYTHONNOUSERSITE": "1", // Ignore ~/.local/lib/python*, so nothing global leaks in.
     "PYTHONDONTWRITEBYTECODE": "1"
   },
   "shell": {
     "init_hook": [
+      "# The root of the repository, for the prompt and the Nushell configuration.",
+      "export WORKSPACE=\"$DEVBOX_PROJECT_ROOT\"",
+
+      "# Use the project's git hooks, and let a new branch be pushed without --set-upstream. Only configurable once this is a git repository.",
+      "if git -C \"$WORKSPACE\" rev-parse --git-dir >/dev/null 2>&1; then",
+      "  git -C \"$WORKSPACE\" config core.hooksPath .githooks",
+      "  git -C \"$WORKSPACE\" config push.autoSetupRemote true",
+      "fi",
+
       "# Make .venv match uv.lock exactly (fails rather than updating the lock); it is a no-op when nothing changed.",
-      "[ ! -f uv.lock ] || uv sync --frozen --quiet"
+      "[ ! -f \"$WORKSPACE/uv.lock\" ] || uv sync --project \"$WORKSPACE\" --frozen --quiet",
+
+      "# The last line, because the shell is replaced: an interactive `devbox shell` becomes Nushell with the project's prompt,",
+      "# from .config/nushell/ (config.nu if you made one). The test on $- keeps `devbox run` and CI on sh, even when started",
+      "# from a terminal; NU_VERSION keeps a `devbox shell` inside Nushell as it is.",
+      "case \"$-\" in *i*)",
+      "  if [ -z \"${NU_VERSION:-}\" ]; then",
+      "    nu_config=\"$WORKSPACE/.config/nushell/config.nu\"",
+      "    [ -f \"$nu_config\" ] || nu_config=\"$WORKSPACE/.config/nushell/config.example.nu\"",
+      "    exec nu --login --config \"$nu_config\"",
+      "  fi ;;",
+      "esac"
     ],
     // The comment above each script is its description.
     "scripts": {
@@ -25,6 +61,17 @@
       // Sniffing and traceroute need raw sockets, so this asks for sudo. sudo drops Devbox's PATH and environment, so it runs
       // the Python of .venv directly: -s keeps root's ~/.local out, -B keeps root-owned __pycache__ out of the project.
       "map": "sudo \"$PWD/.venv/bin/python\" -s -B traceroute_map.py \"$@\"",
+      // Lint the Python code and check its formatting with ruff, without changing anything; the pre-commit hook runs this.
+      "lint": [
+        "ruff check",
+        "ruff format --check"
+      ],
+      // Fix what ruff can fix by itself, then format the Python code. What ruff cannot fix is printed, but does not stop the
+      // formatting: `devbox run lint` is the check.
+      "format": [
+        "ruff check --fix --exit-zero",
+        "ruff format"
+      ],
       // Find known vulnerabilities (OSV) in the packages locked in uv.lock, and fail on any, as cargo audit does for Cargo.lock.
       // Also fails if uv.lock is out of date. Flags pass through, such as --ignore <ID>. Needs a network; CI runs it every week.
       "audit": "uv audit --locked --preview-features audit-command \"$@\"",
@@ -35,7 +82,9 @@
       // Upgrade one package, or all of them, in uv.lock: devbox run upgrade -- [package]
       "upgrade": "if [ $# -gt 0 ]; then uv lock --upgrade-package \"$1\"; else uv lock --upgrade; fi",
       // Fail if uv.lock is out of date with pyproject.toml.
-      "check-lock": "uv lock --check"
+      "check-lock": "uv lock --check",
+      // Fail if the current branch name has anything but letters, digits, / and -; the pre-push hook runs this.
+      "branch-name": "git rev-parse --abbrev-ref HEAD | grep -Eq '^[a-zA-Z0-9/-]+$'"
     }
   }
 }

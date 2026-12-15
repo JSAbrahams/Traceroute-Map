@@ -7,3 +7,7 @@ __pycache__/
 logs/
 *.log
 ip_lat_lon_cache.csv
+
+# Your own shell and prompt configuration, copied from the examples in .config/
+.config/nushell/config.nu
+.config/starship.toml
