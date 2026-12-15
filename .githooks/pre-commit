@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+# Runs every pre-commit_* script in order; each one decides from the staged files whether it has anything to check.
+
+. "$(dirname "$0")/util.sh"
+export LOG_LEVEL=3 # info
+
+set -euo pipefail
+
+log_info "Running pre-commit checks"
+
+for script in "$(dirname "$0")"/pre-commit_*; do
+  "$script" "$@"
+done
+
+log_info "Pre-commit checks passed"
