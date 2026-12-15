@@ -1,2 +1,9 @@
+# Devbox's environment and uv's cache, and the Python packages uv installs from uv.lock
+.devbox/
+.venv/
+__pycache__/
+
+# Written by every run: the logs, and the cache of where IP addresses are, which shows the addresses you visited
+logs/
 *.log
-/venv/
+ip_lat_lon_cache.csv

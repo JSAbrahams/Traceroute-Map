@@ -1,0 +1,41 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.18.0/.schema/devbox.schema.json",
+  "packages": [
+    "github:NixOS/nixpkgs/5845f98838c97f955775009bea141c8e442b692c#python315", // The only Python this project uses (3.15.2); uv runs it, so uv never downloads one of its own. Pinned to a nixpkgs-unstable commit, and not the python@ package, whose plugin makes its own .venv and clashes with uv's.
+    "uv@0.13.13" // Resolves, locks and installs the Python packages into .venv from pyproject.toml and uv.lock, and audits uv.lock for known vulnerabilities.
+  ],
+  "env": {
+    // Python packages only ever go to .venv in this directory, and uv only uses the Python from Devbox.
+    "UV_PROJECT_ENVIRONMENT": "$PWD/.venv",
+    "UV_CACHE_DIR": "$PWD/.devbox/uv-cache", // uv's download cache stays in the project too, not in ~/.cache.
+    "UV_PYTHON_DOWNLOADS": "never",
+    "UV_PYTHON_PREFERENCE": "only-system",
+    "UV_NO_ENV_FILE": "1",
+    "PYTHONNOUSERSITE": "1", // Ignore ~/.local/lib/python*, so nothing global leaks in.
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "shell": {
+    "init_hook": [
+      "# Make .venv match uv.lock exactly (fails rather than updating the lock); it is a no-op when nothing changed.",
+      "[ ! -f uv.lock ] || uv sync --frozen --quiet"
+    ],
+    // The comment above each script is its description.
+    "scripts": {
+      // Sniff traffic and draw the map; arguments pass through, such as --duration 120 --mode dark.
+      // Sniffing and traceroute need raw sockets, so this asks for sudo. sudo drops Devbox's PATH and environment, so it runs
+      // the Python of .venv directly: -s keeps root's ~/.local out, -B keeps root-owned __pycache__ out of the project.
+      "map": "sudo \"$PWD/.venv/bin/python\" -s -B traceroute_map.py \"$@\"",
+      // Find known vulnerabilities (OSV) in the packages locked in uv.lock, and fail on any, as cargo audit does for Cargo.lock.
+      // Also fails if uv.lock is out of date. Flags pass through, such as --ignore <ID>. Needs a network; CI runs it every week.
+      "audit": "uv audit --locked --preview-features audit-command \"$@\"",
+      // Add a Python package with an exact pin, and update pyproject.toml and uv.lock: devbox run add -- <package>
+      "add": "uv add --bounds exact \"$@\"",
+      // Re-resolve uv.lock from pyproject.toml, for example after editing a dependency by hand.
+      "lock": "uv lock",
+      // Upgrade one package, or all of them, in uv.lock: devbox run upgrade -- [package]
+      "upgrade": "if [ $# -gt 0 ]; then uv lock --upgrade-package \"$1\"; else uv lock --upgrade; fi",
+      // Fail if uv.lock is out of date with pyproject.toml.
+      "check-lock": "uv lock --check"
+    }
+  }
+}

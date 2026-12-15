@@ -11,27 +11,41 @@ from you to said server (or vice-versa, depending on how you look at it).
 We use make use of https://geolocation-db.com/ to get latitude and longitude of IP addresses.
 These are cached locally so we don't have to keep looking up the same locations.
 
+## Setup
+
+Everything comes from [Devbox](https://www.jetify.com/devbox): Python 3.15 and uv are pinned in `devbox.json` /
+`devbox.lock`, and the Python packages are pinned exactly in `pyproject.toml` / `uv.lock` and installed only into
+`./.venv`. uv never downloads a Python, keeps its cache in `.devbox/uv-cache` and ignores user site-packages.
+Do not run `pip` or a global `python`.
+
+    devbox run map                          # sniff for 60 seconds, then draw the map (first run installs .venv)
+    devbox run map --duration 120 --mode dark
+    devbox shell                            # a shell with python/uv on the PATH, if you prefer
+
+Sniffing and traceroute need raw sockets, so `devbox run map` runs the script with `sudo`. The logs and the cache it
+writes are then owned by root.
+
 ## Usage
 
 You can invoke the script with the following arguments:
 
-    traceroute_map.py [-h] [-p PROJECTION] [-t TIMEOUT] [-d DURATION]
-                         [--clean]
+    usage: traceroute_map.py [-h] [-p PROJECTION] [-t TIMEOUT] [-d DURATION]
+                             [-l LOG_LEVEL] [-m MODE] [--display-name] [--clean]
 
     Map traces
 
-    optional arguments:
+    options:
       -h, --help            show this help message and exit
-      -p PROJECTION, --projection PROJECTION
+      -p, --projection PROJECTION
                             type of map projection
-      -t TIMEOUT, --timeout TIMEOUT
+      -t, --timeout TIMEOUT
                             traceroute timeout
-      -d DURATION, --duration DURATION
+      -d, --duration DURATION
                             amount of seconds to track traffic
-      -l LOG_LEVEL, --log-level LOG_LEVEL
-                            log level, one of: 'debug', 'info', 'warning', 'error',
-                            'critical'
-      -m MODE, --mode MODE  display mode, one of: 'light', 'dark'
+      -l, --log-level LOG_LEVEL
+                            log level, one of: 'debug', 'info', 'warning',
+                            'error', 'critical'
+      -m, --mode MODE       display mode, one of: 'light', 'dark'
       --display-name        display names of traces
       --clean               clear cache of ip latitudes and longitudes and look
                             them up again
@@ -45,10 +59,13 @@ Note that all IP's for which we cannot find a location are discarded.
 
 ## Dependencies
 
-Makes use of:
-- `geopy` v2.1.0
-- `scapy` v2.4.4
-- `plotly` v4.14.3
-- `pandas` v1.2.3
-- `pymodbus` v2.5.0
+Makes use of [`scapy`](https://scapy.net/) to sniff packets and trace their routes, and [`plotly`](https://plotly.com/python/)
+to draw the map; see `pyproject.toml` for the exact versions.
 
+- `devbox run add -- <package>` adds a package with an exact pin, and updates `pyproject.toml` and `uv.lock`.
+- `devbox run upgrade -- [package]` upgrades one package, or all of them, in `uv.lock`.
+- `devbox run check-lock` fails if `uv.lock` is out of date with `pyproject.toml`.
+- `devbox run audit` fails if a locked package has a known vulnerability, as `cargo audit` does. The `Audit` workflow
+  runs it when the dependencies change, and every week.
+
+Commit `devbox.lock`, `pyproject.toml` and `uv.lock`.
