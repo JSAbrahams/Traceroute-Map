@@ -1,0 +1,17 @@
+# The types for the subject line of a commit message, with when to use each, separated by a tab.
+# commit-msg checks against this file, and the Nushell of `devbox shell` completes them after `git commit -m`.
+feat	New functionality
+fix	Fix a bug
+doc	Documentation only
+test	Add or change tests
+refactor	Restructure code without changing its behaviour
+style	Formatting, such as whitespace, without changing behaviour
+perf	Improve performance
+security	Fix a security problem, or strengthen security
+build	The build system or the dependencies
+ci	The CI pipeline
+cd	The pipeline that deploys
+deploy	The configuration of a deployment, such as environments or manifests
+git	Git configuration, such as hooks and .gitignore
+chore	Maintenance that fits nowhere else, such as tooling and editor configuration
+revert	Revert an earlier commit
